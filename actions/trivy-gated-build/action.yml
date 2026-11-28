@@ -112,6 +112,42 @@ inputs:
       is faster than a registry round-trip.
     required: false
     default: 'true'
+  builder-name:
+    description: >-
+      Name of the buildx builder. Default `<repository owner>-buildkit`: one
+      builder, and so one layer cache, per runner pod for the whole org.
+
+      The action used to leave this to setup-buildx, which makes a random name
+      per run. BuildKit keeps its cache in a volume named after the builder, so
+      every run started empty and the post-job step deleted it. Every build was
+      cold, although the self-hosted runner pods and their Docker daemon persist
+      between jobs. A fix to the last layer of a CUDA image cost the whole
+      27-minute build (agent-avatar, Nov 2026; shared-freetoken, Aug 2026).
+      A name shared across repos lets them share base layers under one
+      garbage-collection budget (`buildkit-max-used-space`).
+    required: false
+    default: ''
+  keep-builder-state:
+    description: >-
+      Keep the builder's state volume when the job ends (setup-buildx
+      `keep-state`), so the next job on the same runner pod starts with its
+      layer cache. The registry cache still covers a job that lands on another
+      pod. Default 'true'.
+    required: false
+    default: 'true'
+  buildkit-max-used-space:
+    description: >-
+      Most disk BuildKit's kept cache may use before garbage collection trims
+      it (buildkitd `maxUsedSpace`). The cache now outlives the job, so it needs
+      a budget or it fills the runner pod's disk. Default '80GB'.
+    required: false
+    default: '80GB'
+  buildkit-min-free-space:
+    description: >-
+      Free disk BuildKit's garbage collection tries to leave on the runner pod
+      (buildkitd `minFreeSpace`). Default '40GB'.
+    required: false
+    default: '40GB'
   pull:
     description: >-
       Whether to re-resolve every `FROM` against the registry on each build
@@ -186,6 +222,12 @@ runs:
         fi
         echo "cache_image=${cache_image}" >> "$GITHUB_OUTPUT"
 
+        builder_name="${{ inputs.builder-name }}"
+        if [ -z "${builder_name}" ]; then
+          builder_name="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9_\n-' '-')-buildkit"
+        fi
+        echo "builder_name=${builder_name}" >> "$GITHUB_OUTPUT"
+
         # Resolve the cache specs here rather than inline in the build steps:
         # they are multi-line and conditional, and a `with:` value cannot be
         # dropped from the map by an expression — only emptied. Empty is fine
@@ -220,9 +262,19 @@ runs:
           echo "trivyignores=" >> "$GITHUB_OUTPUT"
         fi
 
+    # A fixed builder name with its state kept, so the layer cache survives the
+    # job (see the builder-name input). If the builder is already there, for
+    # example after a cleanup that did not finish, setup-buildx reuses it.
     - uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
       with:
+        name: ${{ steps.vars.outputs.builder_name }}
+        keep-state: ${{ inputs.keep-builder-state }}
         driver-opts: network=host
+        buildkitd-config-inline: |
+          [worker.oci]
+            gc = true
+            maxUsedSpace = "${{ inputs.buildkit-max-used-space }}"
+            minFreeSpace = "${{ inputs.buildkit-min-free-space }}"
 
     # Cache key includes run_id so each run gets a clean slot, but the
     # restore-keys fallback finds the most-recent previous DB. Trivy's

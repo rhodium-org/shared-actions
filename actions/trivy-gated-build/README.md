@@ -114,6 +114,10 @@ jobs:
 | `registry-password` | (empty)              | Required when `push=true`. Usually `secrets.GITHUB_TOKEN`. |
 | `cache-image`       | `<image-name>:buildcache` | Override only if you want a separate cache namespace. |
 | `gha-cache`         | `true`               | Set `'false'` for images over ~10 GB. See [Cache sizing](#cache-sizing). |
+| `builder-name`      | `<owner>-buildkit`   | Fixed buildx builder, so the layer cache survives the job. See [Layer cache between runs](#layer-cache-between-runs). |
+| `keep-builder-state`| `true`               | Keep the builder's state volume when the job ends. |
+| `buildkit-max-used-space` | `80GB`         | Garbage-collection ceiling for the kept cache on a runner pod. |
+| `buildkit-min-free-space` | `40GB`         | Free disk garbage collection tries to leave on the runner pod. |
 | `pull`              | `true`               | Re-resolve every `FROM` against the registry each build. Keep `true` for the moving golden bases. See [Moving base tags](#moving-base-tags). |
 | `provenance`        | `true`               | Pass-through. |
 | `sbom`              | `true`               | Pass-through. |
@@ -122,6 +126,24 @@ jobs:
 
 - `digest` — pushed image digest (empty when `push=false` or `tags` empty)
 - `scan-tag` — local tag used for the Trivy scan
+
+## Layer cache between runs
+
+The runner pods and their Docker daemon live for days, but until November 2026
+every build here was cold. setup-buildx gives its builder a random name per run,
+BuildKit keeps its cache in a volume named after the builder, and the post-job
+step deleted that volume. So a fix to the last layer of a CUDA image rebuilt
+all of it: 27 minutes a round on agent-avatar, about 15 on shared-freetoken.
+
+The action now names the builder `<repository owner>-buildkit` and keeps its
+state, so the next job on the same runner pod starts with every layer it built.
+One name for the whole org means repos share base layers under one budget.
+BuildKit's garbage collection keeps that budget to `buildkit-max-used-space`
+(80 GB) while leaving `buildkit-min-free-space` (40 GB) free on the pod.
+
+A job that lands on a different pod falls back to the registry cache below.
+That cache is written only by the push build, so while a gate is red it is not
+refreshed. The kept builder state covers that case on the same pod.
 
 ## Cache sizing
 
