@@ -139,15 +139,20 @@ inputs:
     description: >-
       Most disk BuildKit's kept cache may use before garbage collection trims
       it (buildkitd `maxUsedSpace`). The cache now outlives the job, so it needs
-      a budget or it fills the runner pod's disk. Default '80GB'.
+      a budget. The org runner pods' Docker storage is an emptyDir capped at
+      50 GiB and a pod past it is evicted mid-job (29 Nov 2026, two kept CUDA
+      caches on one pod), so the budget sits well under that, with room for the
+      build itself; the node's free disk is not the limit. Default '30GB'.
     required: false
-    default: '80GB'
+    default: '30GB'
   buildkit-min-free-space:
     description: >-
       Free disk BuildKit's garbage collection tries to leave on the runner pod
-      (buildkitd `minFreeSpace`). Default '40GB'.
+      (buildkitd `minFreeSpace`). BuildKit measures the node's disk, not the
+      pod's 50 GiB storage limit, so this does not prevent an eviction; it only
+      keeps the cache from crowding a nearly full node. Default '10GB'.
     required: false
-    default: '40GB'
+    default: '10GB'
   pull:
     description: >-
       Whether to re-resolve every `FROM` against the registry on each build

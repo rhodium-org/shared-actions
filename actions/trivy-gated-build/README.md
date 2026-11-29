@@ -116,8 +116,8 @@ jobs:
 | `gha-cache`         | `true`               | Set `'false'` for images over ~10 GB. See [Cache sizing](#cache-sizing). |
 | `builder-name`      | `<owner>-buildkit`   | Fixed buildx builder, so the layer cache survives the job. See [Layer cache between runs](#layer-cache-between-runs). |
 | `keep-builder-state`| `true`               | Keep the builder's state volume when the job ends. |
-| `buildkit-max-used-space` | `80GB`         | Garbage-collection ceiling for the kept cache on a runner pod. |
-| `buildkit-min-free-space` | `40GB`         | Free disk garbage collection tries to leave on the runner pod. |
+| `buildkit-max-used-space` | `30GB`         | Garbage-collection ceiling for the kept cache on a runner pod, under its 50 GiB storage limit. |
+| `buildkit-min-free-space` | `10GB`         | Free disk garbage collection tries to leave on the node (not the pod's limit). |
 | `pull`              | `true`               | Re-resolve every `FROM` against the registry each build. Keep `true` for the moving golden bases. See [Moving base tags](#moving-base-tags). |
 | `provenance`        | `true`               | Pass-through. |
 | `sbom`              | `true`               | Pass-through. |
@@ -139,7 +139,12 @@ The action now names the builder `<repository owner>-buildkit` and keeps its
 state, so the next job on the same runner pod starts with every layer it built.
 One name for the whole org means repos share base layers under one budget.
 BuildKit's garbage collection keeps that budget to `buildkit-max-used-space`
-(80 GB) while leaving `buildkit-min-free-space` (40 GB) free on the pod.
+(30 GB). The runner pods' Docker storage is an emptyDir capped at 50 GiB, and a
+pod past it is evicted mid-job, so the budget leaves room for the build itself.
+BuildKit cannot see that cap: it measures the node's disk, so
+`buildkit-min-free-space` (10 GB) guards the node, not the pod. A repo with
+its own builder name has its own budget on the same pod; two kept CUDA caches
+on one pod got it evicted on 29 November 2026.
 
 A job that lands on a different pod falls back to the registry cache below.
 That cache is written only by the push build, so while a gate is red it is not
