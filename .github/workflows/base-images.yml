@@ -46,7 +46,7 @@ permissions:
 jobs:
   build:
     name: ${{ matrix.family }}:${{ matrix.tag }}
-    runs-on: [self-hosted, org, linux, docker]
+    runs-on: ubuntu-latest
     strategy:
       # One stale family must not block patching the others.
       fail-fast: false

@@ -22,10 +22,19 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# This repo is public, so every job runs on GitHub's runners, never on the
+# self-hosted pool.
 jobs:
+  # The reusable baseline as this commit has it. The fanned-out caller pins @v1,
+  # so without this a change to it is first run by every repo at once.
+  security-baseline-reusable:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security-baseline-reusable.yml
+
   clean-must-pass:
     name: clean image — gate must PASS
-    runs-on: [self-hosted, org, linux, docker]
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
@@ -52,7 +61,7 @@ jobs:
 
   guard-violation-must-block:
     name: predicate guard violated — gate must BLOCK
-    runs-on: [self-hosted, org, linux, docker]
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
@@ -85,7 +94,7 @@ jobs:
 
   sentinel-cve-must-block:
     name: CVE fixture — gate must BLOCK
-    runs-on: [self-hosted, org, linux, docker]
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
@@ -117,7 +126,7 @@ jobs:
 
   security-policy-meta-guards:
     name: security-policy-check — meta-guards
-    runs-on: [self-hosted, org, linux, docker]
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
