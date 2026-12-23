@@ -9,7 +9,7 @@
 # sitting red on Ubuntu 24.04 OS findings when this was added (2026-08-30).
 #
 # `apt-get upgrade` is the `apk upgrade` here, exactly as in the python family.
-FROM public.ecr.aws/docker/library/eclipse-temurin:21-jre-noble@sha256:96975602e131485862eb8cd32927face8a06d7591a5e865944b634a701d9df72
+FROM mirror.gcr.io/library/eclipse-temurin:21-jre-noble@sha256:96975602e131485862eb8cd32927face8a06d7591a5e865944b634a701d9df72
 
 # Cache-buster — without it the patch layer below is restored from the registry
 # buildcache and never actually re-runs. See base-images/node/22-alpine.

@@ -13,7 +13,7 @@
 # reports — only --force-reinstall overwrites it. A consumer running further pip
 # operations can resurrect old transitive versions, in which case it must repeat
 # this as the last pip step of its own build.
-FROM public.ecr.aws/docker/library/python:3.12-slim@sha256:dd29372629eeba2dd003fd9e9d35a5b8236c44727875a0364254b5127af88e65
+FROM mirror.gcr.io/library/python:3.12-slim@sha256:dd29372629eeba2dd003fd9e9d35a5b8236c44727875a0364254b5127af88e65
 
 # Cache-buster — without it the patch layer below is restored from the registry
 # buildcache and never actually re-runs. See base-images/node/22-alpine.
