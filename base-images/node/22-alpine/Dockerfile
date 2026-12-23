@@ -17,7 +17,7 @@
 #
 #   Rebuilt daily by .github/workflows/base-images.yml and published PUBLIC so
 #   PR builds (which skip docker-login) can pull it anonymously.
-FROM mirror.gcr.io/library/node:22-alpine@sha256:ab07539e0988b63558ff621f5fbe1077054c39d9809112974fb79993949d41cd
+FROM mirror.gcr.io/library/node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
 
 # Cache-buster, passed as a per-run value by .github/workflows/base-images.yml.
 # Without it BuildKit restores the patch layer below from the registry

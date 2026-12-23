@@ -270,7 +270,7 @@ runs:
     # A fixed builder name with its state kept, so the layer cache survives the
     # job (see the builder-name input). If the builder is already there, for
     # example after a cleanup that did not finish, setup-buildx reuses it.
-    - uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       with:
         name: ${{ steps.vars.outputs.builder_name }}
         keep-state: ${{ inputs.keep-builder-state }}
@@ -285,7 +285,7 @@ runs:
     # restore-keys fallback finds the most-recent previous DB. Trivy's
     # DB is ~50 MB and refreshes every 6 h; caching it cuts ~20-30 s.
     - name: Cache Trivy DB
-      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
       with:
         path: ~/.cache/trivy
         key: trivy-db-${{ runner.os }}-${{ github.run_id }}
@@ -300,7 +300,7 @@ runs:
     # passes; login is read-only here (the push step stays gated on push=true).
     - name: Log in to registry
       if: inputs.registry-password != ''
-      uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         registry: ${{ inputs.registry }}
         username: ${{ inputs.registry-username }}
@@ -311,7 +311,7 @@ runs:
     # job fails here and the push step below never runs.
     - id: build
       name: Build (load only — scan target)
-      uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: ${{ inputs.context }}
         file: ${{ inputs.dockerfile }}
@@ -369,7 +369,7 @@ runs:
     - id: push
       name: Push (only on scan-pass)
       if: inputs.push == 'true' && inputs.tags != ''
-      uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: ${{ inputs.context }}
         file: ${{ inputs.dockerfile }}
